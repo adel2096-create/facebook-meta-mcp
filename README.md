@@ -19,7 +19,7 @@ Set these environment variables in Render (never commit secrets):
 - `MCP_ACCESS_TOKEN`: long random bearer secret, at least 32 characters.
 - `META_USER_ACCESS_TOKEN`: Meta user access token with required Page access.
 - `META_GRAPH_VERSION`: Graph API version enabled for your Meta app (for example `vXX.X`; use the version shown in Meta developer settings).
-- `FACEBOOK_PAGE_ID`: `617709488257979`
+- `FACEBOOK_PAGE_ID`: optional default/reference Page ID (publishing tools require an explicit `page_id`).
 
 The server derives the Page access token from `GET /me/accounts`; it does not store or print tokens. Grant the Meta app the necessary Page permissions and ensure the authorizing user has task access to the Page.
 
