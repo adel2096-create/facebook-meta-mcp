@@ -12,7 +12,7 @@ const GRAPH_VERSION = process.env.META_GRAPH_VERSION;
 const USER_TOKEN = process.env.META_USER_ACCESS_TOKEN;
 const MCP_TOKEN = process.env.MCP_ACCESS_TOKEN;
 const PUBLIC_URL = (process.env.PUBLIC_URL || "https://facebook-meta-mcp.onrender.com").replace(/\/$/, "");
-const RESOURCE = PUBLIC_URL;
+const RESOURCE = PUBLIC_URL + "/mcp";
 
 const oauthClients = new Map();
 const authorizationCodes = new Map();
@@ -170,13 +170,18 @@ function createServer() {
 }
 
 // OAuth 2.1 authorization-code + PKCE endpoints used by ChatGPT.
-app.get("/.well-known/oauth-protected-resource", (_req, res) => {
+const protectedResourceMetadata = (_req, res) => {
   res.json({
     resource: RESOURCE,
     authorization_servers: [PUBLIC_URL],
-    scopes_supported: ["facebook:read", "facebook:publish"]
+    scopes_supported: ["facebook:read", "facebook:publish"],
+    bearer_methods_supported: ["header"]
   });
-});
+};
+// RFC 9728 path-specific metadata for the /mcp protected resource.
+app.get("/.well-known/oauth-protected-resource/mcp", protectedResourceMetadata);
+// Keep the origin-level endpoint for clients using the legacy discovery URL.
+app.get("/.well-known/oauth-protected-resource", protectedResourceMetadata);
 app.get("/.well-known/oauth-authorization-server", (_req, res) => {
   res.json({
     issuer: PUBLIC_URL,
@@ -268,7 +273,7 @@ app.all("/mcp", async (req,res) => {
   const bearer = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!verifyAccessToken(bearer)) {
     return res.status(401)
-      .set("WWW-Authenticate", `Bearer resource_metadata="${PUBLIC_URL}/.well-known/oauth-protected-resource"`)
+      .set("WWW-Authenticate", `Bearer resource_metadata="${PUBLIC_URL}/.well-known/oauth-protected-resource/mcp"`)
       .json({ error: "Unauthorized" });
   }
   if (req.method !== "POST" && req.method !== "GET" && req.method !== "DELETE") return res.sendStatus(405);
